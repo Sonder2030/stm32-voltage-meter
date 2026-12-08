@@ -1,0 +1,35 @@
+# ===== Keil 编译产物（每次编译都会变，不该进仓库）=====
+MDK-ARM/SmallWork/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.map
+*.lst
+*.lnp
+*.dep
+*.sct
+*.iex
+*.build_log.htm
+
+# ===== Keil 个人界面设置（换台电脑就变）=====
+*.uvguix.*
+DebugConfig/
+
+# ===== 我加的备份文件和临时文件 =====
+*.bak
+*_bak
+*.before_*
+
+# ===== 用不到的大体积 CMSIS 组件（不影响编译）=====
+# 如果以后要用 CMSIS-DSP 做滤波，把下面几行的注释去掉即可
+Drivers/CMSIS/Lib/
+Drivers/CMSIS/DSP/
+Drivers/CMSIS/NN/
+
+# ===== 系统垃圾文件 =====
+Thumbs.db
+desktop.ini
+.DS_Store

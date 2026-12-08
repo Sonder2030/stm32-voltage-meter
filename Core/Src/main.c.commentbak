@@ -1,0 +1,320 @@
+/* ==========================================================================
+ * 【中文注释】本文件由 AI 添加中文注释，原有代码一行未改。
+ * ==========================================================================
+ *
+ * main.c 是什么？
+ *   整个程序的入口文件。芯片上电 -> 启动文件 -> main() -> 你的代码。
+ *   CubeMX 工程里，你平时改得最多的就是这个文件。
+ *
+ * 现在这个文件里只有三个函数：
+ *   main()               程序入口，里面是一个死循环
+ *   SystemClock_Config() 配置系统时钟
+ *   Error_Handler()      出错时进入的死循环
+ *
+ * 【最重要的一条规则】
+ *   CubeMX 会“重写”这个文件！每次点 GENERATE CODE，
+ *   它都会按 .ioc 里的配置重新生成一遍，你自己写的代码会被冲掉，
+ *   除非代码写在 USER CODE BEGIN xxx 和 USER CODE END xxx 这两行标记之间。
+ *   标记外面的一切，都会被覆盖。
+ *
+ *   注意：当前这个 main.c 里，USER CODE 标记已经不见了
+ *   （正常的 CubeMX 工程每个区域都有一对）。
+ *   说明这个文件被手动改过。这样一旦重新生成代码，整个文件都会被覆盖。
+ *   建议找个时间用 CubeMX 重新生成一次，把标记找回来，
+ *   以后自己写的东西全部放在标记里面。
+ * ==========================================================================
+ */
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file           : main.c
+  * @brief          : Main program body
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* --------------------------------------------------------------------------
+ * 包含头文件
+ * -------------------------------------------------------------------------- */
+/* Includes ------------------------------------------------------------------*/
+/* main.h 里面最终包含了 stm32f1xx_hal.h，
+ * 所有 HAL_xxx 函数、GPIO_xxx 宏、RCC_xxx 宏都在那里声明。
+ * 一般不需要再单独 include 什么，除非用到 <stdio.h>、<string.h> 这类标准库。 */
+#include "main.h"
+
+/* 提前“声明”一下这个函数。
+ * 它定义在文件下面，但 main() 里要先调用它，
+ * 所以必须先在前面打个招呼，否则编译器不认识。 */
+void SystemClock_Config(void);
+
+/* ==========================================================================
+ * main() —— 程序入口
+ * --------------------------------------------------------------------------
+ * 完整调用链：
+ *   上电 -> 启动文件 Reset_Handler -> SystemInit() -> __main -> main()
+ *
+ * 两条铁律：
+ *   1. main() 永远不会 return。嵌入式程序没有“退出”这回事，
+ *      必须用一个 while(1) 死循环把 CPU 留在里面。
+ *   2. 所有初始化代码都写在 while(1) 之前，循环里只放“要反复做的事”。
+ * ========================================================================== */
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
+int main(void)
+{
+
+  /* ----------------------------------------------------------------------
+   * HAL_Init() —— 必须最先调用
+   *
+   * 它一共干了 4 件事：
+   *
+   * 1. 打开 Flash 预取缓冲区（Prefetch Buffer）
+   *    让 CPU 取指令更快。这是后面能跑高频的前提。
+   *
+   * 2. 设置中断优先级分组（NVIC Priority Group）
+   *    HAL 默认用 NVIC_PRIORITYGROUP_4：
+   *    4 个 bit 全部表示“抢占优先级”，没有子优先级。
+   *    效果就是：数字越小优先级越高，高优先级的可以打断低优先级的。
+   *
+   * 3. 配置 SysTick 定时器，把它作为 HAL 的“时基”
+   *    HAL_Delay() 和 HAL_GetTick() 全靠它，默认 1ms 中断一次。
+   *    这就是为什么 HAL_Delay 在中断里调用会卡死 —— 它自己也在等中断。
+   *    （对应启动文件向量表里的 SysTick_Handler）
+   *
+   * 4. 把 HAL 内部的全局状态清零，让 HAL 处于可用状态
+   *
+   * 一句话：没有 HAL_Init()，后面所有 HAL 函数都不会正常工作。
+   * ---------------------------------------------------------------------- */
+  HAL_Init();
+
+  /* ----------------------------------------------------------------------
+   * 配置系统时钟。
+   * 这里只是“调用”，真正实现在文件下面。
+   *
+   * 时钟是所有外设的心跳：串口波特率、定时器周期、ADC 转换时间
+   * 全部由它决定。时钟配错，典型现象是“程序能跑，但到处都不对”。
+   * ---------------------------------------------------------------------- */
+  SystemClock_Config();
+	
+	GPIO_InitTypeDef init = {0};
+	
+	__HAL_RCC_GPIOA_CLK_ENABLE();
+	
+	init.Pin = GPIO_PIN_0;
+	init.Mode = GPIO_MODE_OUTPUT_PP;
+	init.Pull = GPIO_PULLUP;
+	init.Speed = GPIO_SPEED_FREQ_LOW;
+	HAL_GPIO_Init(GPIOA , &init);
+	HAL_GPIO_WritePin(GPIOA , GPIO_PIN_0 , GPIO_PIN_SET);
+
+  
+  /* ----------------------------------------------------------------------
+   * 主循环：程序正常运行时就一直在这里面转。
+   *
+   * 现在里面是空的 —— 因为 CubeMX 生成时还没有配置任何外设。
+   * 你之后写的东西，绝大部分都会加在这个大括号里。
+   *
+   * 不要在这里面写“死等”的代码（比如 while(!flag);），
+   * 那样 CPU 会白白空转，别的什么事都干不了，这叫阻塞式编程。
+   * ---------------------------------------------------------------------- */
+  while (1)
+  {
+    
+  }
+}
+
+/**
+  * @brief System Clock Configuration
+  * @retval None
+  */
+/* ==========================================================================
+ * SystemClock_Config() —— 系统时钟配置
+ * --------------------------------------------------------------------------
+ * 先搞清楚时钟从哪来。STM32F103 有这几个时钟源：
+ *
+ *   HSI   内部高速 RC 振荡器   8MHz    精度差（约 ±1%），但不需要外部元件
+ *   HSE   外部晶振             8MHz    精度高，需要板子上焊晶振
+ *   LSI   内部低速 RC          40kHz   专门给独立看门狗 IWDG 用
+ *   LSE   外部低速晶振         32.768kHz  给 RTC 用
+ *
+ * 时钟走到 CPU 的路径（这就是“时钟树”）：
+ *
+ *   HSI/HSE -> PLL 倍频 -> SYSCLK -> AHB 分频 -> HCLK  （CPU 主频）
+ *                                 -> APB1 分频 -> PCLK1（上限 36MHz）
+ *                                 -> APB2 分频 -> PCLK2（上限 72MHz）
+ *
+ * 当前这个工程的配置：
+ *   HSI 8MHz，PLL 关闭，所有分频都不分频
+ *   所以 SYSCLK = HCLK = PCLK1 = PCLK2 = 8MHz
+ *
+ *   也就是说：你的板子现在跑在 8MHz，不是常见的 72MHz。
+ *   原因是 CubeMX 的 Clock Configuration 页面没有开 PLL。
+ *   8MHz 做点灯、串口实验够用，但做 ADC 采样、PWM 会明显感觉慢；
+ *   而且网上例程大多按 72MHz 写，直接搬过来时间会差 9 倍。
+ *
+ *   经典的 72MHz 配法（需要板子上有 8MHz 外部晶振）：
+ *     HSE 8MHz -> PLL x9 -> SYSCLK 72MHz
+ *     AHB  不分频 = 72MHz（HCLK）
+ *     APB1 二分频 = 36MHz（PCLK1，硬件上限就是 36MHz）
+ *     APB2 不分频 = 72MHz（PCLK2）
+ *     Flash 等待周期 = 2
+ *   注意：用 HSI 是拿不到 72MHz 的，HSI/2 = 4MHz，PLL 最多 x16 = 64MHz。
+ *   所以要么板上焊了晶振用 HSE，要么最高就 64MHz。
+ *
+ *   这些都不用自己算，CubeMX 的 Clock Configuration 页面是图形化的，
+ *   改完之后这些代码会自动生成。
+ * ========================================================================== */
+void SystemClock_Config(void)
+{
+  /* 这两个结构体用来给 HAL 传参数。
+   *
+   * 后面那个 = {0} 非常重要，不能省：
+   * 它的意思是“把所有成员都初始化为 0”。
+   *
+   * 如果不写会怎样？局部变量不初始化，里面就是栈上的随机垃圾值。
+   * HAL 会把这些垃圾当成有效配置去写寄存器，
+   * 结果就是各种莫名其妙的问题，而且极难查。
+   *
+   * 这是 C 语言的一个经典坑：局部变量不初始化不等于 0。
+   * HAL 里所有 Init 结构体都应该这样清零。 */
+  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+
+  /* ---------------------------------------------------------------
+   * 第一步：配置振荡器（也就是选择时钟源）
+   * --------------------------------------------------------------- */
+
+  /* 选择用哪个时钟源。这里用 HSE
+   * 如果以后要用外部晶振，改成 RCC_OSCILLATORTYPE_HSE。 */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  /* 把 HSI 打开。 */
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  /* HSI 的校准值。芯片出厂时内部存了一个校准值，
+   * RCC_HSICALIBRATION_DEFAULT 表示用出厂值，一般不用动。 */
+  
+  /* PLL 的状态。RCC_PLL_NONE = 不使用 PLL（锁相环，用来倍频）。
+   *
+   * 这一行就是“为什么只有 8MHz”的答案：
+   * 没有开 PLL，就没有倍频，系统时钟只能等于 HSI 的 8MHz。
+   *
+   * 想跑高频，这里要改成 RCC_PLL_ON，并配合填 PLLSource 和 PLLMUL。
+   * 不过实际项目里直接用 CubeMX 的图形界面配，代码自动生成，不用手算。 */
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+  /* 把上面这一堆配置真正写进芯片的寄存器。
+   *
+   * HAL 的惯例：返回 HAL_OK 表示成功，其他值表示失败。
+   * 时钟配不起来，芯片基本就没法正常工作，所以直接进错误处理。 */
+  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /* ---------------------------------------------------------------
+   * 第二步：配置“时钟分配”，也就是往 CPU 和各外设送多少频率
+   * --------------------------------------------------------------- */
+
+  /* 这里用“按位或”把要配置的项目组合起来：
+   *   HCLK    AHB 总线时钟（CPU 主频）
+   *   SYSCLK  系统时钟（整棵时钟树的源头）
+   *   PCLK1   APB1 总线时钟（低速外设：TIM2/3/4、USART2/3、I2C1/2 ...）
+   *   PCLK2   APB2 总线时钟（高速外设：GPIO、ADC1、USART1、SPI1 ...）
+   *
+   * 只写进这里的项目才会被配置，没写的保持不变。 */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+  /* 系统时钟的来源：HSI。
+   * 如果开了 PLL，这里要写成 RCC_SYSCLKSOURCE_PLLCLK。 */
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSE;
+  /* AHB 分频：不分频，所以 HCLK = SYSCLK = 8MHz。 */
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  /* APB1 分频：不分频，PCLK1 = 8MHz。
+   * 注意 APB1 的硬件上限是 36MHz，
+   * 以后上 72MHz 时这里必须改成分频 2，否则会超频。 */
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+  /* APB2 分频：不分频，PCLK2 = 8MHz。APB2 的上限是 72MHz。 */
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+
+  /* 真正写入时钟寄存器。
+   *
+   * 第二个参数 FLASH_LATENCY_0 是 Flash 等待周期：
+   *   频率越高，Flash 越跟不上 CPU 的取指速度，必须插入等待周期。
+   *   0 ~ 24MHz  用 0
+   *   24 ~ 48MHz 用 1
+   *   48 ~ 72MHz 用 2
+   *   现在只有 8MHz，所以是 0。
+   *
+   * 【经典坑】以后把时钟改成 72MHz 却忘了把这里改成 FLASH_LATENCY_2，
+   *   程序会随机跑飞、进 HardFault，而且非常难查。 */
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
+/* ==========================================================================
+ * Error_Handler() —— 错误处理
+ * --------------------------------------------------------------------------
+ * CubeMX 生成的初始化代码，每个 HAL 函数失败后都会调用它。
+ *
+ * 现在它做的事是：关掉所有中断，然后原地死循环。
+ * 好处是问题立刻暴露（程序停住不动），
+ * 坏处是完全不知道到底哪里错了。
+ *
+ * 【调试技巧】程序“卡死不动”时，先在这里下一个断点。
+ *   如果断点命中了，说明是某个外设初始化失败，
+ *   再往上翻调用栈，就知道是哪一个失败了。 */
+void Error_Handler(void)
+{
+  
+  /* 关闭全局中断。
+   * 防止在死循环里被中断打断，让程序停得更干净。 */
+  __disable_irq();
+  while (1)
+  {
+  }
+ 
+}
+/* ==========================================================================
+ * 下面这段只有定义了 USE_FULL_ASSERT 宏才会参与编译。
+ *
+ * 它和 HAL 里的 assert_param() 配合使用：
+ *   当你给 HAL 函数传了非法参数（比如不存在的通道号），
+ *   assert_param 就会调到这里，告诉你“哪个文件、第几行”出的错。
+ *   是排查参数错误的好帮手。
+ * 正式发布时一般会关掉它，省一点空间。 */
+#ifdef USE_FULL_ASSERT
+/**
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
+/* 这个函数现在是空的。
+ * 想让它真正有用，可以在里面写一行：
+ *   printf("ASSERT failed: %s, line %d\r\n", file, line);
+ * 这样参数传错时，串口会把文件名和行号直接打出来。 */
+void assert_failed(uint8_t *file, uint32_t line)
+{
+  /* USER CODE BEGIN 6 */
+  /* User can add his own implementation to report the file name and line number,
+     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+  /* USER CODE END 6 */
+}
+#endif /* USE_FULL_ASSERT */
